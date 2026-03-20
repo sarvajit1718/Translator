@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ScreenLens">
+<meta name="theme-color" content="#0d0d18">
+<link rel="manifest" href="manifest.json">
+<title>ScreenLens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg:       #0d0d18;
+    --surface:  #141424;
+    --card:     #1c1c30;
+    --border:   #26263d;
+    --accent:   #00e5a0;
+    --accent2:  #7b5ea7;
+    --accent3:  #ff6b6b;
+    --text:     #f0f0fa;
+    --muted:    #5a5a7a;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Background glow */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -30%;
+    left: -20%;
+    width: 80%;
+    height: 80%;
+    background: radial-gradient(ellipse, rgba(0,229,160,0.06) 0%, transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -20%;
+    right: -20%;
+    width: 70%;
+    height: 60%;
+    background: radial-gradient(ellipse, rgba(123,94,167,0.07) 0%, transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Status bar spacer ── */
+  .status-bar {
+    height: var(--safe-top);
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+
+  /* ── Top Nav ── */
+  .top-nav {
+    display: flex;
+    align-items: center;
+    padding: 14px 20px 12px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 10;
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .logo-pill {
+    background: linear-gradient(135deg, var(--accent), #00b87a);
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    box-shadow: 0 0 16px rgba(0,229,160,0.35);
+  }
+
+  .logo-name {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .logo-name span { color: var(--accent); }
+
+  .nav-settings {
+    margin-left: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .nav-settings:active { background: var(--border); }
+
+  /* ── Scrollable content ── */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 0 16px 16px;
+    position: relative;
+    z-index: 1;
+    -webkit-overflow-scrolling: touch;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* ── Lang selector ── */
+  .lang-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+
+  .lang-pick {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+  }
+
+  .lang-pick-label {
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-weight: 500;
+  }
+
+  .lang-pick select {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    -webkit-appearance: none;
+    width: 100%;
+  }
+  .lang-pick select option { background: #1c1c30; }
+
+  .swap-circle {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: rgba(0,229,160,0.1);
+    border: 1.5px solid rgba(0,229,160,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    color: var(--accent);
+  }
+  .swap-circle:active { background: rgba(0,229,160,0.2); transform: rotate(180deg); }
+
+  /* ── Mode tabs ── */
+  .mode-tabs {
+    display: flex;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 4px;
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+
+  .mode-tab {
+    flex: 1;
+    padding: 10px 0;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .mode-tab.active {
+    background: var(--accent);
+    color: #0d1a15;
+  }
+  .mode-tab:not(.active):active { background: rgba(255,255,255,0.05); }
+
+  /* ── Input card ── */
+  .input-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.25s;
+  }
+  .input-card:focus-within { border-color: rgba(0,229,160,0.4); }
+
+  textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    padding: 18px 18px 8px;
+    resize: none;
+    outline: none;
+    min-height: 120px;
+  }
+  textarea::placeholder { color: #2d2d48; }
+
+  .input-footer {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px 12px;
+    gap: 8px;
+  }
+
+  .char-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: #3d3d58;
+  }
+
+  .clear-text {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+  }
+
+  /* ── Image drop zone ── */
+  .img-zone {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 160px;
+    padding: 24px;
+    cursor: pointer;
+  }
+  .img-zone.show { display: flex; }
+
+  .img-zone-icon {
+    width: 60px; height: 60px;
+    border-radius: 18px;
+    background: rgba(0,229,160,0.08);
+    border: 1.5px dashed rgba(0,229,160,0.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    transition: all 0.2s;
+  }
+  .img-zone:active .img-zone-icon { background: rgba(0,229,160,0.15); }
+
+  .img-zone-text { font-size: 14px; color: var(--muted); text-align: center; line-height: 1.6; }
+  .img-zone-text strong { color: var(--accent); font-weight: 600; }
+
+  .camera-row {
+    display: flex; gap: 10px; width: 100%;
+  }
+  .camera-btn {
+    flex: 1;
+    background: rgba(0,229,160,0.08);
+    border: 1px solid rgba(0,229,160,0.2);
+    border-radius: 12px;
+    padding: 11px;
+    color: var(--accent);
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: all 0.2s;
+  }
+  .camera-btn:active { background: rgba(0,229,160,0.18); }
+
+  .img-preview-wrap {
+    display: none;
+    padding: 14px;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .img-preview-wrap.show { display: flex; }
+
+  .img-preview {
+    width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 12px;
+    background: rgba(0,0,0,0.3);
+  }
+
+  .img-remove {
+    font-size: 12px;
+    color: var(--accent3);
+    border: 1px solid rgba(255,107,107,0.3);
+    background: none;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 500;
+  }
+
+  #fileInput, #cameraInput { display: none; }
+
+  /* ── Translate button ── */
+  .translate-btn {
+    width: 100%;
+    padding: 17px;
+    background: linear-gradient(135deg, #00e5a0, #00b87a);
+    border: none;
+    border-radius: 18px;
+    color: #071a12;
+    font-family: 'Outfit', sans-serif;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 28px rgba(0,229,160,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    letter-spacing: 0.3px;
+    position: relative;
+    overflow: hidden;
+  }
+  .translate-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+  }
+  .translate-btn:active { transform: scale(0.98); box-shadow: 0 2px 16px rgba(0,229,160,0.2); }
+  .translate-btn:disabled { opacity: 0.45; transform: none; }
+
+  .btn-spinner {
+    display: none;
+    width: 20px; height: 20px;
+    border: 2.5px solid rgba(0,0,0,0.25);
+    border-top-color: #0d1a15;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Result card ── */
+  .result-card {
+    background: var(--card);
+    border: 1px solid rgba(0,229,160,0.2);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    display: none;
+    animation: slideUp 0.35s cubic-bezier(0.22,1,0.36,1);
+  }
+  .result-card.show { display: block; }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    gap: 8px;
+    background: rgba(0,229,160,0.05);
+    border-bottom: 1px solid rgba(0,229,160,0.12);
+  }
+
+  .result-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .result-label {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+
+  .detected-lang {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .result-body {
+    padding: 18px;
+    font-size: 16px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .result-actions {
+    display: flex;
+    padding: 10px 12px 14px;
+    gap: 8px;
+  }
+
+  .r-btn {
+    flex: 1;
+    padding: 11px 0;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: none;
+    color: var(--muted);
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .r-btn:active { background: rgba(255,255,255,0.04); }
+  .r-btn.primary { background: rgba(0,229,160,0.08); border-color: rgba(0,229,160,0.25); color: var(--accent); }
+  .r-btn.copied { background: rgba(0,229,160,0.15); border-color: var(--accent); color: var(--accent); }
+
+  /* ── Error ── */
+  .error-card {
+    background: rgba(255,107,107,0.08);
+    border: 1px solid rgba(255,107,107,0.25);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: none;
+    margin-bottom: 14px;
+    font-size: 13px;
+    color: #ff9999;
+    line-height: 1.5;
+  }
+  .error-card.show { display: block; }
+
+  /* ── Settings drawer ── */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 100;
+    display: none;
+    backdrop-filter: blur(4px);
+  }
+  .overlay.show { display: block; }
+
+  .drawer {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    border-top: 1px solid var(--border);
+    padding: 0 20px calc(20px + var(--safe-bot));
+    z-index: 101;
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(0.22,1,0.36,1);
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .drawer.open { transform: translateY(0); }
+
+  .drawer-handle {
+    width: 40px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 14px auto 20px;
+  }
+
+  .drawer-title {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 20px;
+  }
+
+  .settings-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .key-wrap {
+    display: flex; gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .key-input {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 12px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .key-input:focus { border-color: var(--accent); }
+
+  .key-save-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 12px;
+    color: #071a12;
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 18px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.2s;
+  }
+  .key-save-btn:active { opacity: 0.8; }
+
+  .key-status {
+    font-size: 12px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+  }
+  .key-status .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+  .key-status .dot.on { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+  .info-box {
+    background: rgba(123,94,167,0.1);
+    border: 1px solid rgba(123,94,167,0.25);
+    border-radius: 12px;
+    padding: 14px;
+    font-size: 13px;
+    color: #bbaad0;
+    line-height: 1.6;
+    margin-bottom: 16px;
+  }
+
+  /* Bottom padding for safe area */
+  .bottom-pad { height: calc(8px + var(--safe-bot)); flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<div class="status-bar"></div>
+
+<!-- Top nav -->
+<div class="top-nav">
+  <div class="nav-logo">
+    <div class="logo-pill">🔍</div>
+    <div class="logo-name">Screen<span>Lens</span></div>
+  </div>
+  <div class="nav-settings" onclick="openSettings()">⚙️</div>
+</div>
+
+<!-- Scrollable content -->
+<div class="scroll-area" id="scrollArea">
+
+  <!-- Language row -->
+  <div class="lang-row">
+    <div class="lang-pick">
+      <div class="lang-pick-label">From</div>
+      <select id="sourceLang">
+        <option value="auto">Auto-detect</option>
+        <option value="English">English</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Tamil">Tamil</option>
+        <option value="Telugu">Telugu</option>
+        <option value="Kannada">Kannada</option>
+        <option value="Malayalam">Malayalam</option>
+        <option value="Bengali">Bengali</option>
+        <option value="Marathi">Marathi</option>
+        <option value="Gujarati">Gujarati</option>
+        <option value="Punjabi">Punjabi</option>
+        <option value="Spanish">Spanish</option>
+        <option value="French">French</option>
+        <option value="German">German</option>
+        <option value="Japanese">Japanese</option>
+        <option value="Chinese (Simplified)">Chinese</option>
+        <option value="Korean">Korean</option>
+        <option value="Arabic">Arabic</option>
+        <option value="Portuguese">Portuguese</option>
+        <option value="Russian">Russian</option>
+        <option value="Italian">Italian</option>
+        <option value="Dutch">Dutch</option>
+        <option value="Turkish">Turkish</option>
+        <option value="Thai">Thai</option>
+        <option value="Vietnamese">Vietnamese</option>
+        <option value="Indonesian">Indonesian</option>
+      </select>
+    </div>
+    <div class="swap-circle" onclick="swapLangs()">⇄</div>
+    <div class="lang-pick" style="text-align:right">
+      <div class="lang-pick-label" style="text-align:right">To</div>
+      <select id="targetLang">
+        <option value="English">English</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Tamil">Tamil</option>
+        <option value="Telugu">Telugu</option>
+        <option value="Kannada">Kannada</option>
+        <option value="Malayalam">Malayalam</option>
+        <option value="Bengali">Bengali</option>
+        <option value="Marathi">Marathi</option>
+        <option value="Gujarati">Gujarati</option>
+        <option value="Punjabi">Punjabi</option>
+        <option value="Spanish">Spanish</option>
+        <option value="French">French</option>
+        <option value="German">German</option>
+        <option value="Japanese">Japanese</option>
+        <option value="Chinese (Simplified)">Chinese</option>
+        <option value="Korean">Korean</option>
+        <option value="Arabic">Arabic</option>
+        <option value="Portuguese">Portuguese</option>
+        <option value="Russian">Russian</option>
+        <option value="Italian">Italian</option>
+        <option value="Dutch">Dutch</option>
+        <option value="Turkish">Turkish</option>
+        <option value="Thai">Thai</option>
+        <option value="Vietnamese">Vietnamese</option>
+        <option value="Indonesian">Indonesian</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Mode tabs -->
+  <div class="mode-tabs">
+    <button class="mode-tab active" id="tabText" onclick="switchMode('text')">✏️ Type / Paste</button>
+    <button class="mode-tab" id="tabImg" onclick="switchMode('image')">📷 Photo / Screenshot</button>
+  </div>
+
+  <!-- Text input -->
+  <div class="input-card" id="textPanel">
+    <textarea id="inputText" placeholder="Type or paste text here…" rows="5" oninput="updateCount()"></textarea>
+    <div class="input-footer">
+      <span class="char-badge" id="charCount">0</span>
+      <button class="clear-text" onclick="clearText()">✕</button>
+    </div>
+  </div>
+
+  <!-- Image input -->
+  <div class="input-card" id="imgPanel" style="display:none">
+    <div class="img-zone show" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="img-zone-icon">🖼️</div>
+      <div class="img-zone-text">Tap to pick a <strong>screenshot or photo</strong><br>from your gallery</div>
+      <div class="camera-row">
+        <button class="camera-btn" onclick="event.stopPropagation(); document.getElementById('fileInput').click()">🖼️ Gallery</button>
+        <button class="camera-btn" onclick="event.stopPropagation(); document.getElementById('cameraInput').click()">📷 Camera</button>
+      </div>
+    </div>
+    <div class="img-preview-wrap" id="imgPreviewWrap">
+      <img id="imgPreview" class="img-preview" />
+      <button class="img-remove" onclick="clearImage()">✕ Remove</button>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" onchange="handleFile(event)">
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" onchange="handleFile(event)">
+  </div>
+
+  <!-- Error -->
+  <div class="error-card" id="errorCard"></div>
+
+  <!-- Translate button -->
+  <button class="translate-btn" id="translateBtn" onclick="translate()">
+    <div class="btn-spinner" id="spinner"></div>
+    <span id="btnLabel">Translate ✦</span>
+  </button>
+
+  <!-- Result -->
+  <div class="result-card" id="resultCard">
+    <div class="result-header">
+      <div class="result-dot"></div>
+      <div class="result-label">Translation</div>
+      <div class="detected-lang" id="detectedInfo"></div>
+    </div>
+    <div class="result-body" id="resultBody"></div>
+    <div class="result-actions">
+      <button class="r-btn primary" id="copyBtn" onclick="copyResult()">⎘ Copy</button>
+      <button class="r-btn" onclick="speakResult()">🔊 Speak</button>
+      <button class="r-btn" onclick="shareResult()">↗ Share</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="bottom-pad"></div>
+
+<!-- Settings overlay + drawer -->
+<div class="overlay" id="overlay" onclick="closeSettings()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-title">Settings</div>
+
+  <div class="info-box">
+    ScreenLens uses the <strong>Google Gemini API</strong> to translate text and extract text from screenshots. Your key stays in your browser only.
+  </div>
+
+  <div class="settings-label">Gemini API Key</div>
+  <div class="key-wrap">
+    <input class="key-input" id="keyInput" type="password" placeholder="AIza..." />
+    <button class="key-save-btn" onclick="saveKey()">Save</button>
+  </div>
+  <div class="key-status">
+    <div class="dot" id="keyDot"></div>
+    <span id="keyStatusText">No key saved</span>
+  </div>
+
+  <div class="settings-label">Get a free API key</div>
+  <div class="info-box" style="margin-bottom:8px">
+    Visit <strong>aistudio.google.com</strong> → Get API Key → Copy and paste above. Free tier includes generous monthly usage.
+  </div>
+</div>
+
+<script>
+  let geminiKey = localStorage.getItem('gemini_key') || '';
+  let imgBase64 = null, imgMime = null;
+  let currentMode = 'text';
+
+  // Init key state
+  if (geminiKey) {
+    updateKeyStatus(true);
+    document.getElementById('keyInput').placeholder = '●'.repeat(24);
+  }
+
+  function saveKey() {
+    const v = document.getElementById('keyInput').value.trim();
+    if (!v || v.length < 10) { showError('Please enter a valid Gemini API key.'); return; }
+    geminiKey = v;
+    localStorage.setItem('gemini_key', v);
+    document.getElementById('keyInput').value = '';
+    document.getElementById('keyInput').placeholder = '●'.repeat(24);
+    updateKeyStatus(true);
+    closeSettings();
+    hideError();
+  }
+
+  function updateKeyStatus(on) {
+    document.getElementById('keyDot').classList.toggle('on', on);
+    document.getElementById('keyStatusText').textContent = on ? 'API key saved ✓' : 'No key saved';
+  }
+
+  function openSettings() {
+    document.getElementById('overlay').classList.add('show');
+    document.getElementById('drawer').classList.add('open');
+  }
+  function closeSettings() {
+    document.getElementById('overlay').classList.remove('show');
+    document.getElementById('drawer').classList.remove('open');
+  }
+
+  function switchMode(mode) {
+    currentMode = mode;
+    document.getElementById('tabText').classList.toggle('active', mode === 'text');
+    document.getElementById('tabImg').classList.toggle('active', mode === 'image');
+    document.getElementById('textPanel').style.display = mode === 'text' ? 'block' : 'none';
+    document.getElementById('imgPanel').style.display = mode === 'image' ? 'block' : 'none';
+  }
+
+  function swapLangs() {
+    const s = document.getElementById('sourceLang');
+    const t = document.getElementById('targetLang');
+    if (s.value === 'auto') return;
+    [s.value, t.value] = [t.value, s.value];
+  }
+
+  function updateCount() {
+    document.getElementById('charCount').textContent = document.getElementById('inputText').value.length;
+  }
+  function clearText() {
+    document.getElementById('inputText').value = '';
+    document.getElementById('charCount').textContent = '0';
+  }
+
+  function handleFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const src = ev.target.result;
+      imgBase64 = src.split(',')[1];
+      imgMime = file.type;
+      document.getElementById('imgPreview').src = src;
+      document.getElementById('dropZone').classList.remove('show');
+      document.getElementById('imgPreviewWrap').classList.add('show');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearImage() {
+    imgBase64 = null; imgMime = null;
+    document.getElementById('imgPreview').src = '';
+    document.getElementById('imgPreviewWrap').classList.remove('show');
+    document.getElementById('dropZone').classList.add('show');
+    document.getElementById('fileInput').value = '';
+    document.getElementById('cameraInput').value = '';
+  }
+
+  // ── Main translate ──
+  async function translate() {
+    if (!geminiKey) { showError('Please set your Gemini API key in Settings ⚙️'); return; }
+    const target = document.getElementById('targetLang').value;
+    const source = document.getElementById('sourceLang').value;
+    const inputText = document.getElementById('inputText').value.trim();
+
+    if (currentMode === 'text' && !inputText) { showError('Please enter some text to translate.'); return; }
+    if (currentMode === 'image' && !imgBase64) { showError('Please pick a screenshot or photo first.'); return; }
+
+    setLoading(true);
+    hideError();
+
+    try {
+      const sourcePart = source === 'auto' ? 'auto-detect the source language' : `source language is ${source}`;
+      let parts;
+
+      if (currentMode === 'image') {
+        parts = [
+          {
+            inlineData: { mimeType: imgMime, data: imgBase64 }
+          },
+          {
+            text: `Extract ALL visible text from this image (preserve structure as best you can), then translate everything to ${target}. ${sourcePart}.\n\nFormat your response EXACTLY like this:\n\n📄 EXTRACTED TEXT:\n[the extracted text here]\n\n🌐 TRANSLATION (${target}):\n[the translated text here]`
+          }
+        ];
+      } else {
+        parts = [{
+          text: `Translate the following text to ${target}. ${sourcePart}. Return ONLY the translation, no explanations.\n\nText:\n${inputText}`
+        }];
+      }
+
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts }] })
+        }
+      );
+
+      if (!resp.ok) {
+        const err = await resp.json();
+        throw new Error(err.error?.message || `API error ${resp.status}`);
+      }
+
+      const data = await resp.json();
+      const result = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!result) throw new Error('Empty response from Gemini.');
+
+      showResult(result, source);
+      document.getElementById('scrollArea').scrollTo({ top: 99999, behavior: 'smooth' });
+
+    } catch (err) {
+      showError('Error: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function showResult(text, source) {
+    document.getElementById('resultBody').textContent = text;
+    document.getElementById('resultCard').classList.add('show');
+    if (source === 'auto') {
+      document.getElementById('detectedInfo').textContent = 'auto-detected';
+    } else {
+      document.getElementById('detectedInfo').textContent = source + ' →';
+    }
+  }
+
+  function setLoading(on) {
+    document.getElementById('translateBtn').disabled = on;
+    document.getElementById('spinner').style.display = on ? 'block' : 'none';
+    document.getElementById('btnLabel').textContent = on ? 'Translating…' : 'Translate ✦';
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('errorCard');
+    el.textContent = '⚠️ ' + msg;
+    el.classList.add('show');
+  }
+  function hideError() {
+    document.getElementById('errorCard').classList.remove('show');
+  }
+
+  async function copyResult() {
+    const text = document.getElementById('resultBody').textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      const btn = document.getElementById('copyBtn');
+      btn.classList.add('copied');
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => { btn.classList.remove('copied'); btn.textContent = '⎘ Copy'; }, 2000);
+    } catch { showError('Could not copy — try selecting text manually.'); }
+  }
+
+  function speakResult() {
+    const text = document.getElementById('resultBody').textContent;
+    if (!text) return;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  }
+
+  async function shareResult() {
+    const text = document.getElementById('resultBody').textContent;
+    if (!text) return;
+    if (navigator.share) {
+      await navigator.share({ title: 'ScreenLens Translation', text });
+    } else {
+      copyResult();
+    }
+  }
+
+  // ── PWA install prompt ──
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+  });
+
+  // Register service worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
